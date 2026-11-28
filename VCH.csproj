@@ -8,7 +8,7 @@
     <LangVersion>latest</LangVersion>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
-    <Version>0.8.6</Version>
+    <Version>1.0.1</Version>
     <Product>VCH - Virtual Controller Helper</Product>
     <Description>vatSys port of the VCH EuroScope plugin: pending requests, hold short, CTL / CFT flags and reminders as label items.</Description>
     <Copyright>GPL v3. Based on VCH by Jan Fries (DrFreas).</Copyright>

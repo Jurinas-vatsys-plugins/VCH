@@ -1,7 +1,7 @@
 # Builds VCH on every push to main and every pull request (the zip is kept as a
 # workflow artifact), and publishes a GitHub release for a v* tag:
-#   git tag v0.8.7
-#   git push origin v0.8.7
+#   git tag v1.0.2
+#   git push origin v1.0.2
 # It can also be run by hand from the Actions tab with a version number.
 #
 # vatSys.exe is the compile reference. It is taken from the official vatSys
@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to release, without the v (e.g. 0.8.7)"
+        description: "Version to release, without the v (e.g. 1.0.2)"
         required: true
 
 permissions:
