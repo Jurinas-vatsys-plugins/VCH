@@ -30,14 +30,7 @@ vatSys loads plugins from two places, and VCH works from either:
 | `<vatSys>\bin\Plugins\VCH\VCH.dll` | every profile |
 | `<profile>\Plugins\VCH\VCH.dll` | that profile only |
 
-Extract the `VCH` folder from `dist\VCH-0.8.6.zip` into one of them, or use the script:
-
-```powershell
-.\Install-VCH.ps1 -ProfileName "ZBPE FIR Beijing"                   # Documents\vatSys Files\Profiles\<name>\Plugins
-.\Install-VCH.ps1 -ProfilePath "D:\vatSys Profiles\Australia"
-.\Install-VCH.ps1 -VatSysBin "C:\Program Files (x86)\vatSys\bin"      # bin\Plugins (may need Administrator)
-.\Install-VCH.ps1 -ProfileName "ZBPE FIR Beijing" -Uninstall
-```
+Download `VCH-<version>.zip` from [Releases](https://github.com/Jurinas-vatsys-plugins/VCH/releases) and extract its `VCH` folder into one of them.
 
 Installing in both places is safe, because only one copy runs. Restart vatSys afterwards.
 
@@ -138,19 +131,6 @@ Requests, ground states, CLR, hold short, CTL, reminders and the ground list ord
 ## Troubleshooting
 
 VCH writes a short trace of list and menu clicks to `%APPDATA%\VCH\debug.log` (restarted at 512 KB). If vatSys closes unexpectedly, the last lines of that file show what VCH was doing.
-
-## Releases (CI)
-
-`.github/workflows/release.yml` builds VCH on every push to `main` and every pull request, and keeps the zip as a workflow artifact. A `v*` tag also publishes `VCH-<version>.zip` as a GitHub release:
-
-```
-git tag v0.8.7
-git push origin v0.8.7
-```
-
-The version comes from the tag (`v0.8.7` gives `0.8.7`) and shows in the VCH settings window. The workflow can also be run by hand from the Actions tab.
-
-The compile reference `vatSys.exe` comes from the official vatSys installer, unpacked on the runner with `msiexec /a`. To build against another vatSys.exe, set the repository secret `VATSYS_EXE_URL` to a direct download link. vatSys.exe is never published.
 
 ## Building
 

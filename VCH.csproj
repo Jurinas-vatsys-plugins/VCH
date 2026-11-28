@@ -41,7 +41,7 @@
       <PackageZip>$(MSBuildProjectDirectory)\dist\VCH-$(Version).zip</PackageZip>
     </PropertyGroup>
     <RemoveDir Directories="$(PackageStaging)" />
-    <Copy SourceFiles="$(TargetPath);README.md;LICENSE;Install-VCH.ps1" DestinationFolder="$(PackageStaging)VCH" />
+    <Copy SourceFiles="$(TargetPath);README.md;LICENSE" DestinationFolder="$(PackageStaging)VCH" />
     <MakeDir Directories="$(MSBuildProjectDirectory)\dist" />
     <ZipDirectory SourceDirectory="$(PackageStaging)" DestinationFile="$(PackageZip)" Overwrite="true" />
     <Message Importance="high" Text="Release package: $(PackageZip)" />
