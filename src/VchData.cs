@@ -96,15 +96,29 @@ namespace VCH
                 fdr = track?.GetFDR(true) ?? rt?.CoupledFDR ?? rt?.ASMGCSCoupledFDR;
             }
 
-            string callsign = fdr?.Callsign;
-            if (string.IsNullOrEmpty(callsign))
-            {
-                callsign = rt?.ActualAircraft?.Callsign ?? track?.GetPilot()?.Callsign;
-            }
-
-            if (string.IsNullOrEmpty(callsign))
+            // Key on the pilot's own (network) callsign. On Mode C vatSys couples a
+            // track to a plan by squawk code alone, so while the pilot dials in the
+            // assigned code the track can sit on another flight's plan for a moment;
+            // the plan's callsign would then show that flight's VCH data instead.
+            string pilot = rt?.ActualAircraft?.Callsign ?? track?.GetPilot()?.Callsign;
+            string callsign = string.IsNullOrWhiteSpace(pilot) ? fdr?.Callsign : pilot;
+            if (string.IsNullOrWhiteSpace(callsign))
             {
                 return null;
+            }
+
+            if (fdr != null && !string.IsNullOrWhiteSpace(pilot)
+                && !string.Equals(fdr.Callsign?.Trim(), pilot.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                // Coupled to someone else's plan: use the pilot's own, if there is one.
+                fdr = null;
+            }
+
+            // Transponder on STBY: vatSys sees the aircraft on SMR only and never
+            // couples the track to its flight plan, so look the plan up by callsign.
+            if (fdr == null)
+            {
+                fdr = FindFdr(callsign);
             }
 
             double gs = rt?.GroundSpeed ?? track?.GetGroundspeed() ?? -1;
@@ -122,6 +136,34 @@ namespace VCH
                 OnGround = rt?.OnGround ?? false,
                 Position = rt?.LatLong ?? track?.GetLocation(),
             };
+        }
+
+        private static FDP2.FDR FindFdr(string callsign)
+        {
+            try
+            {
+                string cs = callsign.Trim();
+                FDP2.FDR found = null;
+                foreach (FDP2.FDR f in FDP2.GetFDRs)
+                {
+                    if (f == null || !string.Equals(f.Callsign, cs, StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    // Prefer a live plan over a finished one.
+                    if (found == null || (found.State == FDP2.FDR.FDRStates.STATE_FINISHED && f.State != FDP2.FDR.FDRStates.STATE_FINISHED))
+                    {
+                        found = f;
+                    }
+                }
+
+                return found;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
         }
     }
 

@@ -94,7 +94,7 @@ In `Strips.xml` the same types work as `<StripItem Type="VCH_REQ"/>`, but **disp
 
 - New aircraft join at the bottom. An aircraft that takes off leaves the list after 20 seconds. One that disconnects keeps its place for 30 minutes and comes back where it was.
 - Drag the title bar to move the list. Right-click the title bar to set the **airport filter** (e.g. `ZBAA ZBAD`, blank = all, an aircraft counts as at an airport within 6 NM of it), the **background** (transparent up to 100 %), or to close it. `X` closes it too.
-- The list stays **on top** of every other window. Switch this off with *Always on top* in the title bar menu.
+- The list stays **on top** of the vatSys windows while vatSys is in front; when you switch to another program it goes behind that program with vatSys. Switch this off with *Always on top* in the title bar menu.
 - **Colours**: Settings > VCH > *Ground list colours* (also from the title bar menu). Background, title bar, title text, column headers, text, departure / arrival callsigns and each state (CLR, STUP, PUSH, TAXI, DEPA) can be a colour of your choice, a vatSys colour, or the plugin default. By default the list text and callsigns are dark blue (0,40,150) and the column headers blue (0,64,128); background, title bar and title text follow the vatSys colours. REQ and HS use the request and hold short colours.
 - Setting STS ends the matching request at once: CLR ends a C request, STUP / PUSH / TAXI / DEPA end the request of that stage and of every earlier one (e.g. TAXI also ends a pending C, S or P). Request menu options that are already done are greyed out.
 - STS, REQ and HS are the same data as the label items, so the list and the labels always agree.

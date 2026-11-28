@@ -353,7 +353,7 @@ namespace VCH
             set => Set("gndlist_visible", value.ToString());
         }
 
-        /// <summary>Ground list stays above every other window (default on).</summary>
+        /// <summary>Ground list stays above the vatSys windows while vatSys is in front (default on).</summary>
         public static bool GroundListTopMost
         {
             get => GetBool("gndlist_topmost", true);
