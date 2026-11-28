@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <OutputType>Library</OutputType>
+    <RootNamespace>VCH</RootNamespace>
+    <AssemblyName>VCH</AssemblyName>
+    <LangVersion>latest</LangVersion>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <Version>0.8.6</Version>
+    <Product>VCH - Virtual Controller Helper</Product>
+    <Description>vatSys port of the VCH EuroScope plugin: pending requests, hold short, CTL / CFT flags and reminders as label items.</Description>
+    <Copyright>GPL v3. Based on VCH by Jan Fries (DrFreas).</Copyright>
+    <!-- Folder containing vatSys.exe. Override with: dotnet build -p:VatSysBin="C:\Program Files (x86)\vatSys\bin" -->
+    <VatSysBin Condition="'$(VatSysBin)' == ''">G:\vatSys\vatSys\bin</VatSysBin>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System.ComponentModel.Composition" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="vatSys">
+      <HintPath>$(VatSysBin)\vatSys.exe</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!--
+    Release builds also produce dist\VCH-<version>.zip. Its single top-level VCH
+    folder can be extracted into either <profile>\Plugins or <vatSys>\bin\Plugins
+    (vatSys scans both recursively).
+  -->
+  <Target Name="PackageRelease" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <PropertyGroup>
+      <PackageStaging>$(BaseIntermediateOutputPath)package\</PackageStaging>
+      <PackageZip>$(MSBuildProjectDirectory)\dist\VCH-$(Version).zip</PackageZip>
+    </PropertyGroup>
+    <RemoveDir Directories="$(PackageStaging)" />
+    <Copy SourceFiles="$(TargetPath);README.md;LICENSE;Install-VCH.ps1" DestinationFolder="$(PackageStaging)VCH" />
+    <MakeDir Directories="$(MSBuildProjectDirectory)\dist" />
+    <ZipDirectory SourceDirectory="$(PackageStaging)" DestinationFile="$(PackageZip)" Overwrite="true" />
+    <Message Importance="high" Text="Release package: $(PackageZip)" />
+  </Target>
+
+</Project>

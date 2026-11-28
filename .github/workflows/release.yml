@@ -1,0 +1,110 @@
+# Builds VCH on every push to main and every pull request (the zip is kept as a
+# workflow artifact), and publishes a GitHub release for a v* tag:
+#   git tag v0.8.7
+#   git push origin v0.8.7
+# It can also be run by hand from the Actions tab with a version number.
+#
+# vatSys.exe is the compile reference. It is taken from the official vatSys
+# installer (an administrative install of the MSI, nothing is installed on the
+# runner). To build against a different vatSys.exe, set the repository secret
+# VATSYS_EXE_URL to a direct download link. vatSys.exe is never published.
+name: Build and release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, without the v (e.g. 0.8.7)"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  VATSYS_SETUP_URL: https://vatsys.sawbe.com/downloads/vatSysSetup.zip
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: version
+        shell: pwsh
+        run: |
+          $release = $false
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $v = "${{ inputs.version }}"; $release = $true
+          } elseif ("${{ github.ref }}".StartsWith("refs/tags/v")) {
+            $v = "${{ github.ref_name }}".Substring(1); $release = $true
+          } else {
+            $v = ([xml](Get-Content VCH.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          }
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "Not a version: '$v'" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "release=$($release.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          Write-Host "Version $v, release: $release"
+
+      - name: Get vatSys.exe
+        shell: pwsh
+        env:
+          VATSYS_EXE_URL: ${{ secrets.VATSYS_EXE_URL }}
+        run: |
+          $ref = Join-Path $PWD "ref"
+          New-Item -ItemType Directory -Force $ref | Out-Null
+          if (-not [string]::IsNullOrWhiteSpace($env:VATSYS_EXE_URL)) {
+            Write-Host "Using vatSys.exe from VATSYS_EXE_URL"
+            Invoke-WebRequest -Uri $env:VATSYS_EXE_URL -OutFile "$ref\vatSys.exe"
+          } else {
+            $tmp = Join-Path $env:RUNNER_TEMP "vatsys"
+            New-Item -ItemType Directory -Force $tmp | Out-Null
+            Write-Host "Downloading $env:VATSYS_SETUP_URL"
+            Invoke-WebRequest -Uri $env:VATSYS_SETUP_URL -OutFile "$tmp\setup.zip"
+            Expand-Archive "$tmp\setup.zip" -DestinationPath "$tmp\setup"
+            $msi = Get-ChildItem "$tmp\setup" -Recurse -Filter *.msi | Select-Object -First 1
+            if (-not $msi) { throw "No .msi in vatSysSetup.zip" }
+            $p = Start-Process msiexec.exe -ArgumentList "/a `"$($msi.FullName)`" /qn TARGETDIR=`"$tmp\files`"" -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "msiexec /a failed with exit code $($p.ExitCode)" }
+            $exe = Get-ChildItem "$tmp\files" -Recurse -Filter vatSys.exe | Select-Object -First 1
+            if (-not $exe) { throw "vatSys.exe not found in the installer" }
+            Copy-Item $exe.FullName "$ref\vatSys.exe"
+          }
+          $name = [Reflection.AssemblyName]::GetAssemblyName("$ref\vatSys.exe")
+          if ($name.Name -ne "vatSys") { throw "Not vatSys.exe: $($name.FullName)" }
+          Write-Host "Building against $($name.FullName)"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build
+        shell: pwsh
+        run: dotnet build VCH.csproj -c Release "-p:VatSysBin=$PWD\ref" "-p:Version=${{ steps.version.outputs.version }}"
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: VCH-${{ steps.version.outputs.version }}
+          path: dist/VCH-${{ steps.version.outputs.version }}.zip
+
+      - name: Publish release
+        if: steps.version.outputs.release == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "v${{ steps.version.outputs.version }}"
+          $zip = "dist\VCH-${{ steps.version.outputs.version }}.zip"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $zip --clobber
+          } else {
+            gh release create $tag $zip --title "VCH $tag" --generate-notes --target "${{ github.sha }}"
+          }
