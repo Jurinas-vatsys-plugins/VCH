@@ -87,6 +87,72 @@ namespace VCH
             VchSettings.Changed += OnSettingsChanged;
         }
 
+        // ---- Z order --------------------------------------------------------
+
+        /// <summary>Kept alive here: the hook calls it from native code.</summary>
+        private ZOrder.WinEventProc foregroundProc;
+
+        private IntPtr foregroundHook;
+
+        /// <summary>
+        /// "Always on top" means on top of vatSys, not of every program: the list is
+        /// topmost only while a vatSys window is in the foreground. When another
+        /// program comes forward the list drops back behind it, with vatSys.
+        /// </summary>
+        private void ApplyZOrder()
+        {
+            if (IsDisposed || !IsHandleCreated)
+            {
+                return;
+            }
+
+            IntPtr fg = ZOrder.GetForegroundWindow();
+            bool vatSysActive = ZOrder.IsOwnProcess(fg);
+            bool top = VchSettings.GroundListTopMost && vatSysActive;
+            if (top)
+            {
+                ZOrder.SetTopMost(Handle, true);
+            }
+            else
+            {
+                ZOrder.SetTopMost(Handle, false);
+
+                // HWND_NOTOPMOST puts it above all normal windows; go behind the
+                // other program's window again.
+                if (fg != IntPtr.Zero && !vatSysActive)
+                {
+                    ZOrder.PlaceBehind(Handle, fg);
+                }
+            }
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            if (foregroundHook == IntPtr.Zero)
+            {
+                foregroundProc = (hook, evt, hwnd, idObject, idChild, thread, time) =>
+                {
+                    if (Visible)
+                    {
+                        ApplyZOrder();
+                    }
+                };
+                foregroundHook = ZOrder.HookForeground(foregroundProc);
+            }
+        }
+
+        protected override void OnHandleDestroyed(EventArgs e)
+        {
+            if (foregroundHook != IntPtr.Zero)
+            {
+                ZOrder.Unhook(foregroundHook);
+                foregroundHook = IntPtr.Zero;
+            }
+
+            base.OnHandleDestroyed(e);
+        }
+
         // ---- Opening / closing ----------------------------------------------
 
         public static bool IsOpen => instance != null && !instance.IsDisposed && instance.Visible;
@@ -125,7 +191,7 @@ namespace VCH
             }
 
             VchSettings.GroundListVisible = true;
-            instance.TopMost = VchSettings.GroundListTopMost;
+            instance.ApplyZOrder();
             instance.timer.Start();
             instance.RefreshList();
         }
@@ -215,11 +281,7 @@ namespace VCH
             {
                 if (Visible)
                 {
-                    if (TopMost != VchSettings.GroundListTopMost)
-                    {
-                        TopMost = VchSettings.GroundListTopMost;
-                    }
-
+                    ApplyZOrder();
                     RefreshList();
                 }
             }));
@@ -707,5 +769,61 @@ namespace VCH
             [DllImport("gdi32.dll")]
             private static extern bool DeleteObject(IntPtr hObject);
         }
+    }
+
+    /// <summary>Win32 calls for keeping the ground list above vatSys only.</summary>
+    internal static class ZOrder
+    {
+        public delegate void WinEventProc(IntPtr hook, uint evt, IntPtr hwnd, int idObject, int idChild, uint thread, uint time);
+
+        private const uint EVENT_SYSTEM_FOREGROUND = 0x0003;
+        private const uint WINEVENT_OUTOFCONTEXT = 0x0000;
+        private const uint SWP_NOSIZE = 0x0001;
+        private const uint SWP_NOMOVE = 0x0002;
+        private const uint SWP_NOACTIVATE = 0x0010;
+        private const uint SWP_NOOWNERZORDER = 0x0200;
+
+        private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
+        private static readonly IntPtr HWND_NOTOPMOST = new IntPtr(-2);
+
+        private static readonly uint OwnProcess = (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
+
+        public static bool IsOwnProcess(IntPtr hwnd)
+        {
+            if (hwnd == IntPtr.Zero)
+            {
+                return false;
+            }
+
+            GetWindowThreadProcessId(hwnd, out uint pid);
+            return pid == OwnProcess;
+        }
+
+        public static void SetTopMost(IntPtr hwnd, bool top) =>
+            SetWindowPos(hwnd, top ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+
+        public static void PlaceBehind(IntPtr hwnd, IntPtr other) =>
+            SetWindowPos(hwnd, other, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+
+        /// <summary>Called on the installing (GUI) thread whenever any window comes to the foreground.</summary>
+        public static IntPtr HookForeground(WinEventProc proc) =>
+            SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, proc, 0, 0, WINEVENT_OUTOFCONTEXT);
+
+        public static void Unhook(IntPtr hook) => UnhookWinEvent(hook);
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint uFlags);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SetWinEventHook(uint eventMin, uint eventMax, IntPtr hmodWinEventProc, WinEventProc lpfnWinEventProc, uint idProcess, uint idThread, uint dwFlags);
+
+        [DllImport("user32.dll")]
+        private static extern bool UnhookWinEvent(IntPtr hWinEventHook);
     }
 }
