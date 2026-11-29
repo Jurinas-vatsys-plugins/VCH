@@ -342,6 +342,38 @@ namespace VCH
             Show(menu);
         }
 
+        /// <summary>
+        /// The "F" (fields) button of the ground list: tick the columns to show.
+        /// Stays open while ticking, so several columns can be changed at once.
+        /// </summary>
+        public static void ShowGroundListColumnsMenu(IEnumerable<string> headers)
+        {
+            ContextMenuStrip menu = NewMenu("Columns");
+            foreach (string header in headers)
+            {
+                string h = header;
+                ToolStripMenuItem item = new ToolStripMenuItem(h) { Checked = !VchSettings.IsGroundListColumnHidden(h) };
+                item.Click += (s, e) =>
+                {
+                    item.Checked = !item.Checked;
+                    VchSettings.SetGroundListColumnHidden(h, !item.Checked);
+                };
+                menu.Items.Add(item);
+            }
+
+            menu.Closing += (s, e) =>
+            {
+                if (e.CloseReason == ToolStripDropDownCloseReason.ItemClicked)
+                {
+                    e.Cancel = true;
+                }
+            };
+
+            // See-through, so the list behind it shows the change while ticking.
+            menu.Opacity = 0.6;
+            Show(menu);
+        }
+
         private static ToolStripTextBox NewTextBox(int maxLength, string text, string tip)
         {
             ToolStripTextBox box = new ToolStripTextBox
@@ -416,6 +448,18 @@ namespace VCH
             VchDebug.Log("menu show: " + (menu.Items.Count > 0 ? menu.Items[0].Text : "?"));
             menu.Show(at);
             VchDebug.Log("menu shown");
+        }
+
+        /// <summary>
+        /// Puts the open menu back above the ground list after the list made itself
+        /// topmost again (it does on every settings change, e.g. a column ticked).
+        /// </summary>
+        public static void BringOpenMenuToFront()
+        {
+            if (open != null && !open.IsDisposed && open.Visible && open.IsHandleCreated)
+            {
+                ZOrder.SetTopMost(open.Handle, true);
+            }
         }
 
         private static void DisposeMenu(ContextMenuStrip menu)

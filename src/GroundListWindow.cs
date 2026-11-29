@@ -25,6 +25,10 @@ namespace VCH
     {
         private const int Pad = 4;
 
+        private const int BorderW = 2;
+
+        private const int TitleBarH = 25;
+
         private const double AtAirportNm = 6;
 
         private static GroundListWindow instance;
@@ -42,6 +46,14 @@ namespace VCH
         private Rectangle titleRect;
 
         private Rectangle closeRect;
+
+        private Rectangle fieldsRect;
+
+        /// <summary>The title bar button under the mouse (F or X), or empty.</summary>
+        private Rectangle hover;
+
+        /// <summary>Always shown: the row has to say which aircraft it is.</summary>
+        private const string FixedColumn = "C/S";
 
         private bool dragging;
 
@@ -124,6 +136,9 @@ namespace VCH
                     ZOrder.PlaceBehind(Handle, fg);
                 }
             }
+
+            // A menu opened from the list (e.g. the F column menu) stays above it.
+            VchMenus.BringOpenMenuToFront();
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -438,6 +453,17 @@ namespace VCH
                 return;
             }
 
+            if (fieldsRect.Contains(e.Location))
+            {
+                if (e.Button == MouseButtons.Left)
+                {
+                    BeginInvoke(new Action(() => VchMenus.ShowGroundListColumnsMenu(
+                        columns.Select(c => c.Header).Where(h => h != FixedColumn))));
+                }
+
+                return;
+            }
+
             if (titleRect.Contains(e.Location))
             {
                 if (e.Button == MouseButtons.Left)
@@ -499,6 +525,24 @@ namespace VCH
             {
                 Point p = Cursor.Position;
                 Location = new Point(p.X - dragOffset.X, p.Y - dragOffset.Y);
+                return;
+            }
+
+            Rectangle h = fieldsRect.Contains(e.Location) ? fieldsRect : closeRect.Contains(e.Location) ? closeRect : Rectangle.Empty;
+            if (h != hover)
+            {
+                hover = h;
+                RefreshList();
+            }
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            base.OnMouseLeave(e);
+            if (hover != Rectangle.Empty)
+            {
+                hover = Rectangle.Empty;
+                RefreshList();
             }
         }
 
@@ -540,20 +584,44 @@ namespace VCH
                 rowH = (int)Math.Ceiling(font.GetHeight(g)) + 2;
             }
 
-            int[] x = new int[columns.Length + 1];
-            x[0] = Pad;
-            for (int i = 0; i < columns.Length; i++)
+            Column[] shownColumns = columns
+                .Where(c => c.Header == FixedColumn || !VchSettings.IsGroundListColumnHidden(c.Header))
+                .ToArray();
+
+            // Same frame as vatSys' BaseForm: 2px border, 25px title bar, square
+            // buttons one pixel inside it, the title centred in the window font.
+            Font titleFont = MMI.eurofont_winsml;
+            Color border = Colours.GetColour(Colours.Identities.WindowBorder);
+            Color buttonIcon = Colours.GetColour(Colours.Identities.InteractiveText);
+            Color buttonHover = Colours.GetColour(Colours.Identities.WindowButtonDepressed);
+
+            string[] airports = VchSettings.GroundListAirports;
+            string title = "VCH GND" + (airports.Length > 0 ? "  " + string.Join(" ", airports) : "") + "  (" + rows.Count + ")";
+            float titleTextW;
+            using (Bitmap probe = new Bitmap(1, 1))
+            using (Graphics g = Graphics.FromImage(probe))
             {
-                x[i + 1] = x[i] + (int)Math.Ceiling((columns[i].Width + 1) * charW);
+                titleTextW = g.MeasureString(title, titleFont).Width;
             }
 
-            int width = x[columns.Length] + Pad;
-            int titleH = rowH + 4;
-            int bodyRows = Math.Max(1, rows.Count);
-            int height = titleH + rowH + bodyRows * rowH + Pad;
+            int[] x = new int[shownColumns.Length + 1];
+            x[0] = BorderW + Pad;
+            for (int i = 0; i < shownColumns.Length; i++)
+            {
+                x[i + 1] = x[i] + (int)Math.Ceiling((shownColumns[i].Width + 1) * charW);
+            }
 
-            titleRect = new Rectangle(0, 0, width, titleH);
-            closeRect = new Rectangle(width - titleH, 0, titleH, titleH);
+            int button = TitleBarH - 2;
+
+            // Wide enough for the title between the F and X buttons, even with few columns.
+            int width = Math.Max(x[shownColumns.Length] + Pad + BorderW, 2 * BorderW + 2 * button + (int)Math.Ceiling(titleTextW) + 2 * Pad);
+            int bodyRows = Math.Max(1, rows.Count);
+            int bodyTop = BorderW + TitleBarH + BorderW;
+            int height = bodyTop + rowH + bodyRows * rowH + Pad + BorderW;
+
+            titleRect = new Rectangle(BorderW, BorderW, width - 2 * BorderW, TitleBarH);
+            fieldsRect = new Rectangle(titleRect.Left, titleRect.Top + 1, button, button);
+            closeRect = new Rectangle(titleRect.Right - button, titleRect.Top + 1, button, button);
             hotspots.Clear();
 
             using (Bitmap bmp = new Bitmap(width, height, PixelFormat.Format32bppArgb))
@@ -563,42 +631,74 @@ namespace VCH
                     g.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
                     g.Clear(Color.FromArgb(bgAlpha, windowBg));
 
+                    // Border and the line under the title bar: always solid, like the vatSys frame.
+                    using (SolidBrush borderBrush = new SolidBrush(border))
+                    {
+                        g.FillRectangle(borderBrush, 0, 0, width, BorderW);
+                        g.FillRectangle(borderBrush, 0, height - BorderW, width, BorderW);
+                        g.FillRectangle(borderBrush, 0, 0, BorderW, height);
+                        g.FillRectangle(borderBrush, width - BorderW, 0, BorderW, height);
+                        g.FillRectangle(borderBrush, 0, titleRect.Bottom, width, BorderW);
+                    }
+
                     // Title bar: solid, so it can always be grabbed and seen.
                     using (SolidBrush titleBrush = new SolidBrush(titleBg))
                     {
                         g.FillRectangle(titleBrush, titleRect);
                     }
 
-                    string[] airports = VchSettings.GroundListAirports;
-                    string title = "VCH GND" + (airports.Length > 0 ? "  " + string.Join(" ", airports) : "") + "  (" + rows.Count + ")";
-                    DrawText(g, title, font, titleText, Pad, 2);
-                    DrawText(g, "X", font, titleText, closeRect.Left + (closeRect.Width - (int)charW) / 2, 2);
+                    using (SolidBrush hoverBrush = new SolidBrush(buttonHover))
+                    {
+                        if (hover == fieldsRect)
+                        {
+                            g.FillRectangle(hoverBrush, fieldsRect);
+                        }
+
+                        if (hover == closeRect)
+                        {
+                            g.FillRectangle(hoverBrush, closeRect);
+                        }
+                    }
+
+                    using (SolidBrush iconBrush = new SolidBrush(buttonIcon))
+                    using (SolidBrush titleBrush = new SolidBrush(titleText))
+                    using (StringFormat centre = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
+                    {
+                        g.DrawString("F", titleFont, iconBrush, fieldsRect, centre);
+                        g.DrawString(title, titleFont, titleBrush, titleRect, centre);
+                    }
+
+                    using (Pen icon = new Pen(buttonIcon, 2f))
+                    {
+                        g.DrawLine(icon, closeRect.Left + 5, closeRect.Top + 5, closeRect.Right - 5, closeRect.Bottom - 5);
+                        g.DrawLine(icon, closeRect.Right - 5, closeRect.Top + 5, closeRect.Left + 5, closeRect.Bottom - 5);
+                    }
 
                     // Column headers.
-                    int y = titleH;
-                    for (int i = 0; i < columns.Length; i++)
+                    int y = bodyTop;
+                    for (int i = 0; i < shownColumns.Length; i++)
                     {
-                        DrawText(g, columns[i].Header, font, dim, x[i], y);
+                        DrawText(g, shownColumns[i].Header, font, dim, x[i], y);
                     }
 
                     using (Pen line = new Pen(Color.FromArgb(160, dim)))
                     {
-                        g.DrawLine(line, Pad, y + rowH - 1, width - Pad, y + rowH - 1);
+                        g.DrawLine(line, x[0], y + rowH - 1, width - BorderW - Pad, y + rowH - 1);
                     }
 
                     y += rowH;
                     if (rows.Count == 0)
                     {
-                        DrawText(g, "No aircraft on the ground", font, dim, Pad, y);
+                        DrawText(g, "No aircraft on the ground", font, dim, x[0], y);
                     }
 
                     for (int ri = 0; ri < rows.Count; ri++)
                     {
                         Row row = rows[ri];
                         int index = ri;
-                        for (int ci = 0; ci < columns.Length; ci++)
+                        for (int ci = 0; ci < shownColumns.Length; ci++)
                         {
-                            Column col = columns[ci];
+                            Column col = shownColumns[ci];
                             string s = col.Text(row, index) ?? "";
                             if (s.Length > col.Width)
                             {

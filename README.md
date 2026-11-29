@@ -81,7 +81,7 @@ In `Strips.xml` the same types work as `<StripItem Type="VCH_REQ"/>`, but **disp
 
 ## Ground list
 
-**Windows > VCH Ground List** (main window or ASMGCS window) opens a list of every aircraft on the ground, drawn straight over the radar with a see-through background like the EuroScope departure list. It reopens by itself at start-up if it was open.
+**Windows > VCH Ground List** (main window or ASMGCS window) opens a list of every aircraft on the ground, in a vatSys-style window frame (border, title bar and buttons like vatSys' own windows) with a solid background, or see-through over the radar like the EuroScope departure list. It reopens by itself at start-up if it was open.
 
 | Column | Shows | Click |
 |---|---|---|
@@ -93,7 +93,8 @@ In `Strips.xml` the same types work as `<StripItem Type="VCH_REQ"/>`, but **disp
 | `HS` | Hold short | Hold short menu |
 
 - New aircraft join at the bottom. An aircraft that takes off leaves the list after 20 seconds. One that disconnects keeps its place for 30 minutes and comes back where it was.
-- Drag the title bar to move the list. Right-click the title bar to set the **airport filter** (e.g. `ZBAA ZBAD`, blank = all, an aircraft counts as at an airport within 6 NM of it), the **background** (transparent up to 100 %), or to close it. `X` closes it too.
+- Drag the title bar to move the list. Right-click the title bar to set the **airport filter** (e.g. `ZBAA ZBAD`, blank = all, an aircraft counts as at an airport within 6 NM of it), the **background** (100 % by default, down to transparent), or to close it. `X` closes it too.
+- **`F` (fields)** at the left of the title bar picks the columns: untick one to hide it (e.g. ADEP). The menu stays open and see-through while you tick, so the list behind it shows the result. C/S is always shown. The choice is saved in `GroundListColumns.txt` in the plugin folder, next to `VCH.dll`; delete it to show every column again.
 - The list stays **on top** of the vatSys windows while vatSys is in front; when you switch to another program it goes behind that program with vatSys. Switch this off with *Always on top* in the title bar menu.
 - **Colours**: Settings > VCH > *Ground list colours* (also from the title bar menu). Background, title bar, title text, column headers, text, departure / arrival callsigns and each state (CLR, STUP, PUSH, TAXI, DEPA) can be a colour of your choice, a vatSys colour, or the plugin default. By default the list text and callsigns are dark blue (0,40,150) and the column headers blue (0,64,128); background, title bar and title text follow the vatSys colours. REQ and HS use the request and hold short colours.
 - Setting STS ends the matching request at once: CLR ends a C request, STUP / PUSH / TAXI / DEPA end the request of that stage and of every earlier one (e.g. TAXI also ends a pending C, S or P). Request menu options that are already done are greyed out.

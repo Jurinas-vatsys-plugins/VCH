@@ -105,7 +105,7 @@ namespace VCH
         {
             [VchColourItem.GlBackground] = Colours.Identities.WindowBackground,
             [VchColourItem.GlTitleBar] = Colours.Identities.WindowBackground,
-            [VchColourItem.GlTitleText] = Colours.Identities.InteractiveText,
+            [VchColourItem.GlTitleText] = Colours.Identities.GenericText,
         };
 
         public static readonly IReadOnlyDictionary<VchColourItem, string> ColourCaptions = new Dictionary<VchColourItem, string>
@@ -371,11 +371,84 @@ namespace VCH
             set => Set("gndlist_airports", string.Join(" ", value ?? new string[0]));
         }
 
-        /// <summary>Background opacity of the ground list in percent; 0 is see-through (EuroScope style).</summary>
+        /// <summary>Background opacity of the ground list in percent; 100 (default) is a solid vatSys window, 0 is see-through.</summary>
         public static int GroundListBackground
         {
-            get => int.TryParse(Get("gndlist_bg"), out int v) ? Math.Max(0, Math.Min(100, v)) : 0;
+            get => int.TryParse(Get("gndlist_bg"), out int v) ? Math.Max(0, Math.Min(100, v)) : 100;
             set => Set("gndlist_bg", Math.Max(0, Math.Min(100, value)).ToString(CultureInfo.InvariantCulture));
+        }
+
+        /// <summary>
+        /// The hidden ground list columns, one header per line, in GroundListColumns.txt
+        /// next to VCH.dll (the plugin folder), not with the other settings.
+        /// </summary>
+        private static readonly string HiddenColumnsPath = Path.Combine(
+            Path.GetDirectoryName(typeof(VchSettings).Assembly.Location) ?? "", "GroundListColumns.txt");
+
+        private static HashSet<string> hiddenColumns;
+
+        private static HashSet<string> HiddenColumns
+        {
+            get
+            {
+                if (hiddenColumns == null)
+                {
+                    hiddenColumns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    try
+                    {
+                        if (File.Exists(HiddenColumnsPath))
+                        {
+                            foreach (string line in File.ReadAllLines(HiddenColumnsPath))
+                            {
+                                if (line.Trim().Length > 0)
+                                {
+                                    hiddenColumns.Add(line.Trim());
+                                }
+                            }
+                        }
+                    }
+                    catch (Exception)
+                    {
+                        // Unreadable: show every column.
+                    }
+                }
+
+                return hiddenColumns;
+            }
+        }
+
+        public static bool IsGroundListColumnHidden(string header)
+        {
+            lock (Sync)
+            {
+                return HiddenColumns.Contains(header);
+            }
+        }
+
+        public static void SetGroundListColumnHidden(string header, bool hidden)
+        {
+            lock (Sync)
+            {
+                if (hidden)
+                {
+                    HiddenColumns.Add(header);
+                }
+                else
+                {
+                    HiddenColumns.Remove(header);
+                }
+
+                try
+                {
+                    File.WriteAllLines(HiddenColumnsPath, HiddenColumns.OrderBy(h => h, StringComparer.OrdinalIgnoreCase));
+                }
+                catch (Exception)
+                {
+                    // Not fatal: the change still applies for this session.
+                }
+            }
+
+            Changed?.Invoke(null, EventArgs.Empty);
         }
 
         /// <summary>Screen position of the ground list, or null before it was first moved.</summary>
