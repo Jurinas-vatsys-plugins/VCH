@@ -136,6 +136,9 @@ namespace VCH
                     ZOrder.PlaceBehind(Handle, fg);
                 }
             }
+
+            // A menu opened from the list (e.g. the F column menu) stays above it.
+            VchMenus.BringOpenMenuToFront();
         }
 
         protected override void OnHandleCreated(EventArgs e)

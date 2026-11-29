@@ -450,6 +450,18 @@ namespace VCH
             VchDebug.Log("menu shown");
         }
 
+        /// <summary>
+        /// Puts the open menu back above the ground list after the list made itself
+        /// topmost again (it does on every settings change, e.g. a column ticked).
+        /// </summary>
+        public static void BringOpenMenuToFront()
+        {
+            if (open != null && !open.IsDisposed && open.Visible && open.IsHandleCreated)
+            {
+                ZOrder.SetTopMost(open.Handle, true);
+            }
+        }
+
         private static void DisposeMenu(ContextMenuStrip menu)
         {
             if (ReferenceEquals(open, menu))
