@@ -342,6 +342,38 @@ namespace VCH
             Show(menu);
         }
 
+        /// <summary>
+        /// The "F" (fields) button of the ground list: tick the columns to show.
+        /// Stays open while ticking, so several columns can be changed at once.
+        /// </summary>
+        public static void ShowGroundListColumnsMenu(IEnumerable<string> headers)
+        {
+            ContextMenuStrip menu = NewMenu("Columns");
+            foreach (string header in headers)
+            {
+                string h = header;
+                ToolStripMenuItem item = new ToolStripMenuItem(h) { Checked = !VchSettings.IsGroundListColumnHidden(h) };
+                item.Click += (s, e) =>
+                {
+                    item.Checked = !item.Checked;
+                    VchSettings.SetGroundListColumnHidden(h, !item.Checked);
+                };
+                menu.Items.Add(item);
+            }
+
+            menu.Closing += (s, e) =>
+            {
+                if (e.CloseReason == ToolStripDropDownCloseReason.ItemClicked)
+                {
+                    e.Cancel = true;
+                }
+            };
+
+            // See-through, so the list behind it shows the change while ticking.
+            menu.Opacity = 0.6;
+            Show(menu);
+        }
+
         private static ToolStripTextBox NewTextBox(int maxLength, string text, string tip)
         {
             ToolStripTextBox box = new ToolStripTextBox
