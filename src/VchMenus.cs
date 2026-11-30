@@ -284,34 +284,10 @@ namespace VCH
             Show(menu);
         }
 
-        /// <summary>Ground list title bar: airport filter, background and close.</summary>
+        /// <summary>Ground list title bar: background, settings and close (airports are in the F menu).</summary>
         public static void ShowGroundListMenu(Action close)
         {
             ContextMenuStrip menu = NewMenu("VCH ground list");
-
-            menu.Items.Add(new ToolStripLabel("Airports (blank = all), Enter:")
-            {
-                ForeColor = Colours.GetColour(Colours.Identities.NonInteractiveText),
-                Font = MMI.eurofont_winsml,
-            });
-            ToolStripTextBox box = NewTextBox(40, string.Join(" ", VchSettings.GroundListAirports), "e.g. ZBAA ZBAD");
-            box.Width = 160;
-            box.KeyDown += (s, e) =>
-            {
-                if (e.KeyCode == Keys.Enter)
-                {
-                    e.SuppressKeyPress = true;
-                    VchSettings.GroundListAirports = box.Text.Split(new[] { ' ', ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
-                    menu.Close();
-                }
-                else if (e.KeyCode == Keys.Escape)
-                {
-                    e.SuppressKeyPress = true;
-                    menu.Close();
-                }
-            };
-            menu.Items.Add(box);
-            menu.Items.Add(new ToolStripSeparator());
 
             ToolStripMenuItem background = new ToolStripMenuItem("Background");
             foreach (int pct in new[] { 0, 25, 50, 75, 100 })
@@ -337,18 +313,51 @@ namespace VCH
             ToolStripMenuItem hide = new ToolStripMenuItem("Close list");
             hide.Click += (s, e) => close();
             menu.Items.Add(hide);
-
-            menu.Opened += (s, e) => box.Focus();
             Show(menu);
         }
 
         /// <summary>
-        /// The "F" (fields) button of the ground list: tick the columns to show.
-        /// Stays open while ticking, so several columns can be changed at once.
+        /// The "F" button of the ground list: AUTO or manual airports, and the columns
+        /// to show. Stays open while ticking, so several columns can be changed at once.
         /// </summary>
-        public static void ShowGroundListColumnsMenu(IEnumerable<string> headers)
+        public static void ShowGroundListFieldsMenu(IEnumerable<string> headers, Action openAirportWindow)
         {
-            ContextMenuStrip menu = NewMenu("Columns");
+            ContextMenuStrip menu = NewMenu("Airports");
+            bool closeOnClick = false;
+
+            ToolStripMenuItem auto = new ToolStripMenuItem("AUTO") { Checked = VchSettings.GroundListAirportsAuto };
+            ToolStripMenuItem manual = new ToolStripMenuItem("Manual...") { Checked = !VchSettings.GroundListAirportsAuto };
+            auto.Click += (s, e) =>
+            {
+                VchSettings.GroundListAirportsAuto = true;
+                auto.Checked = true;
+                manual.Checked = false;
+            };
+            manual.Click += (s, e) =>
+            {
+                VchSettings.GroundListAirportsAuto = false;
+                closeOnClick = true;
+
+                // After the menu is gone, so the window comes up in front of it.
+                if (menu.IsHandleCreated)
+                {
+                    menu.BeginInvoke(openAirportWindow);
+                }
+                else
+                {
+                    openAirportWindow();
+                }
+            };
+            menu.Items.Add(auto);
+            menu.Items.Add(manual);
+
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(new ToolStripLabel("Columns")
+            {
+                ForeColor = Colours.GetColour(Colours.Identities.NonInteractiveText),
+                Font = MMI.eurofont_winsml,
+            });
+            menu.Items.Add(new ToolStripSeparator());
             foreach (string header in headers)
             {
                 string h = header;
@@ -363,14 +372,12 @@ namespace VCH
 
             menu.Closing += (s, e) =>
             {
-                if (e.CloseReason == ToolStripDropDownCloseReason.ItemClicked)
+                if (e.CloseReason == ToolStripDropDownCloseReason.ItemClicked && !closeOnClick)
                 {
                     e.Cancel = true;
                 }
             };
 
-            // See-through, so the list behind it shows the change while ticking.
-            menu.Opacity = 0.6;
             Show(menu);
         }
 

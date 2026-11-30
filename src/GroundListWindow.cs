@@ -43,6 +43,9 @@ namespace VCH
 
         private List<string> shownOrder = new List<string>();
 
+        /// <summary>The airports the last refresh filtered by (AUTO or manual).</summary>
+        private string[] currentAirports = new string[0];
+
         private Rectangle titleRect;
 
         private Rectangle closeRect;
@@ -137,7 +140,8 @@ namespace VCH
                 }
             }
 
-            // A menu opened from the list (e.g. the F column menu) stays above it.
+            // The airport window and a menu opened from the list (e.g. the F menu) stay above it.
+            AirportSelectWindow.FollowList(vatSysActive, fg);
             VchMenus.BringOpenMenuToFront();
         }
 
@@ -214,6 +218,7 @@ namespace VCH
         private void CloseList()
         {
             timer.Stop();
+            AirportSelectWindow.CloseWindow();
             Hide();
             VchSettings.GroundListVisible = false;
         }
@@ -336,7 +341,8 @@ namespace VCH
 
         private void CollectRows()
         {
-            string[] airports = VchSettings.GroundListAirports;
+            string[] airports = GroundListAirportFilter.Current();
+            currentAirports = airports;
             List<Airspace2.Airport> filter = airports.Select(VchData.FindAirport).Where(a => a?.LatLong != null).ToList();
 
             List<string> onGround = new List<string>();
@@ -457,8 +463,9 @@ namespace VCH
             {
                 if (e.Button == MouseButtons.Left)
                 {
-                    BeginInvoke(new Action(() => VchMenus.ShowGroundListColumnsMenu(
-                        columns.Select(c => c.Header).Where(h => h != FixedColumn))));
+                    BeginInvoke(new Action(() => VchMenus.ShowGroundListFieldsMenu(
+                        columns.Select(c => c.Header).Where(h => h != FixedColumn),
+                        () => AirportSelectWindow.ShowWindow(new Point(Right + 8, Top)))));
                 }
 
                 return;
@@ -595,8 +602,11 @@ namespace VCH
             Color buttonIcon = Colours.GetColour(Colours.Identities.InteractiveText);
             Color buttonHover = Colours.GetColour(Colours.Identities.WindowButtonDepressed);
 
-            string[] airports = VchSettings.GroundListAirports;
-            string title = "VCH GND" + (airports.Length > 0 ? "  " + string.Join(" ", airports) : "") + "  (" + rows.Count + ")";
+            string[] airports = currentAirports;
+            string airportText = airports.Length == 0 ? "" : airports.Length <= 3 ? string.Join(" ", airports) : airports.Length + " APT";
+            string mode = VchSettings.GroundListAirportsAuto ? "AUTO" : "";
+            string filterText = (mode + " " + airportText).Trim();
+            string title = "VCH GND" + (filterText.Length > 0 ? "  " + filterText : "") + "  (" + rows.Count + ")";
             float titleTextW;
             using (Bitmap probe = new Bitmap(1, 1))
             using (Graphics g = Graphics.FromImage(probe))

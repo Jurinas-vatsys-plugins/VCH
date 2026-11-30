@@ -360,7 +360,7 @@ namespace VCH
             set => Set("gndlist_topmost", value.ToString());
         }
 
-        /// <summary>Airports the ground list shows, e.g. "ZBAA ZBAD"; empty shows every aircraft on the ground.</summary>
+        /// <summary>Airports ticked active in manual mode, e.g. "ZBAA ZBAD"; none shows every aircraft on the ground.</summary>
         public static string[] GroundListAirports
         {
             get => (Get("gndlist_airports") ?? "")
@@ -369,6 +369,28 @@ namespace VCH
                 .Distinct()
                 .ToArray();
             set => Set("gndlist_airports", string.Join(" ", value ?? new string[0]));
+        }
+
+        /// <summary>
+        /// How the ground list picks its airports: automatically from the position
+        /// logged in as (see GroundListAirportFilter), or the airports ticked in the
+        /// airport window. Settings from before there was a mode keep their airports
+        /// (manual); otherwise it starts in AUTO.
+        /// </summary>
+        public static bool GroundListAirportsAuto
+        {
+            get
+            {
+                string v = Get("gndlist_airport_mode");
+                if (v == null)
+                {
+                    return GroundListAirports.Length == 0;
+                }
+
+                return !string.Equals(v, "manual", StringComparison.OrdinalIgnoreCase);
+            }
+
+            set => Set("gndlist_airport_mode", value ? "auto" : "manual");
         }
 
         /// <summary>Background opacity of the ground list in percent; 100 (default) is a solid vatSys window, 0 is see-through.</summary>
