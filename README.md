@@ -18,7 +18,7 @@ The features follow the original:
 - **CFT** (cleared for takeoff): shown while the aircraft is in state DEPA, within 2 NM of its origin and slower than 30 kt.
 - **Reminder**: a personal on/off flag with configurable texts (`@` / `_`).
 - **Ground list** (new in this port): a EuroScope-style list window, see below.
-- **Saved state** (new in this port): everything is kept in `%APPDATA%\VCH\state.txt` and restored after a disconnect or a vatSys restart. See below.
+- **Saved state** (new in this port): everything is kept in `%APPDATA%\VCH\state.txt` and restored after a disconnect or a vatSys restart (see below).
 - **Ground state** (new in this port): EuroScope has ground states (STUP/PUSH/TAXI/DEPA) and a clearance flag built in. vatSys has neither, so VCH keeps its own, set from the request menu. They drive the automatic request clean-up and the CFT flag the same way the EuroScope ones did.
 
 ## Installation
@@ -51,7 +51,7 @@ Add the items to any `<Label>` in `Labels.xml`:
 | `VCH_REM_ACTIVE` | Reminder only when active | Left: switch reminder |
 | `VCH_STATE` | *(new)* ground state: `CLR`, `STUP`, `PUSH`, `TAXI`, `DEPA` | Left/Right: ground state menu |
 
-VCH only handles a mouse button that the item leaves **unassigned**. Leave `LeftClick` / `RightClick` empty for the VCH functions. A button you set yourself, for example `LeftClick="Label_Move"`, keeps its vatSys function.
+VCH only handles a mouse button that the item leaves unassigned. Leave `LeftClick` / `RightClick` empty for the VCH functions. A button you set yourself, for example `LeftClick="Label_Move"`, keeps its vatSys function.
 
 Example for a ground label line:
 
@@ -69,7 +69,7 @@ Example for an arrival/tower label:
 <Item Type="VCH_REM_ACTIVE" LeftClick="" MiddleClick="" RightClick="" LeftPadding="1"/>
 ```
 
-In `Strips.xml` the same types work as `<StripItem Type="VCH_REQ"/>`, but **display only**. vatSys does not pass clicks on plugin strip items to plugins.
+In `Strips.xml` the same types work as `<StripItem Type="VCH_REQ"/>`, but display only: vatSys does not pass clicks on plugin strip items to plugins.
 
 ## Request menu
 
@@ -93,16 +93,19 @@ In `Strips.xml` the same types work as `<StripItem Type="VCH_REQ"/>`, but **disp
 | `HS` | Hold short | Hold short menu |
 
 - New aircraft join at the bottom. An aircraft that takes off leaves the list after 20 seconds. One that disconnects keeps its place for 30 minutes and comes back where it was.
-- Drag the title bar to move the list. Right-click the title bar to set the **airport filter** (e.g. `ZBAA ZBAD`, blank = all, an aircraft counts as at an airport within 6 NM of it), the **background** (100 % by default, down to transparent), or to close it. `X` closes it too.
-- **`F` (fields)** at the left of the title bar picks the columns: untick one to hide it (e.g. ADEP). The menu stays open and see-through while you tick, so the list behind it shows the result. C/S is always shown. The choice is saved in `GroundListColumns.txt` in the plugin folder, next to `VCH.dll`; delete it to show every column again.
-- The list stays **on top** of the vatSys windows while vatSys is in front; when you switch to another program it goes behind that program with vatSys. Switch this off with *Always on top* in the title bar menu.
-- **Colours**: Settings > VCH > *Ground list colours* (also from the title bar menu). Background, title bar, title text, column headers, text, departure / arrival callsigns and each state (CLR, STUP, PUSH, TAXI, DEPA) can be a colour of your choice, a vatSys colour, or the plugin default. By default the list text and callsigns are dark blue (0,40,150) and the column headers blue (0,64,128); background, title bar and title text follow the vatSys colours. REQ and HS use the request and hold short colours.
+- Drag the title bar to move the list. Right-click the title bar to set the background (100 % by default, down to transparent), or to close it. `X` closes it too.
+- `F` at the left of the title bar picks the airports and the columns. An aircraft counts as at an airport within 6 NM of it.
+  - AUTO: logged in as DEL, GND (or RMP) or TWR, the airport is the first four letters of your callsign (`ZBAA_GND` → ZBAA). As APP, CTR (or not connected), every airport that has a DEL / GND / RMP / TWR sector in the profile.
+  - *Manual...* opens the airport window: the same airports AUTO uses for APP / CTR, each with an *Active* toggle (none active = every airport). The window stays above vatSys while vatSys is in front, and minimises or drops behind another program together with vatSys.
+  - Columns: untick one to hide it (e.g. ADEP). The menu stays open while you tick. C/S is always shown. The choice is saved in `GroundListColumns.txt` in the plugin folder, next to `VCH.dll`; delete it to show every column again.
+- The list stays on top of the vatSys windows while vatSys is in front; when you switch to another program it goes behind that program with vatSys. Switch this off with *Always on top* in the title bar menu.
+- Colours are set in Settings > VCH > *Ground list colours* (also from the title bar menu). Background, title bar, title text, column headers, text, departure / arrival callsigns and each state (CLR, STUP, PUSH, TAXI, DEPA) can be a colour of your choice, a vatSys colour, or the plugin default. By default the list text and callsigns are dark blue (0,40,150) and the column headers blue (0,64,128); background, title bar and title text follow the vatSys colours. REQ and HS use the request and hold short colours.
 - Setting STS ends the matching request at once: CLR ends a C request, STUP / PUSH / TAXI / DEPA end the request of that stage and of every earlier one (e.g. TAXI also ends a pending C, S or P). Request menu options that are already done are greyed out.
 - STS, REQ and HS are the same data as the label items, so the list and the labels always agree.
 
 ## Saved state
 
-Requests, ground states, CLR, hold short, CTL, reminders and the ground list order are saved to `%APPDATA%\VCH\state.txt` every 5 seconds when something changed, and loaded when vatSys starts. A record is dropped once its aircraft has not been seen for 30 minutes, both while running and when loading, so old sessions clean themselves up. The file can be deleted at any time; **Settings > VCH > Clear All** empties it as well.
+Requests, ground states, CLR, hold short, CTL, reminders and the ground list order are saved to `%APPDATA%\VCH\state.txt` every 5 seconds when something changed, and loaded when vatSys starts. A record is dropped once its aircraft has not been seen for 30 minutes, both while running and when loading, so old sessions clean themselves up. The file can be deleted at any time; Settings > VCH > Clear All empties it as well.
 
 ## Settings
 
