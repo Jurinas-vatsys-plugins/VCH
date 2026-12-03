@@ -477,8 +477,7 @@ namespace VCH
             {
                 if (e.Button == MouseButtons.Left)
                 {
-                    BeginInvoke(new Action(() => VchMenus.ShowGroundListAirportsMenu(
-                        () => AirportSelectWindow.ShowWindow(new Point(Right + 8, Top)))));
+                    BeginInvoke(new Action(() => AirportSelectWindow.ShowWindow(new Point(Right + 8, Top))));
                 }
 
                 return;
