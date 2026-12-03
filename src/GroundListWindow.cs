@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Linq;
@@ -52,7 +53,9 @@ namespace VCH
 
         private Rectangle fieldsRect;
 
-        /// <summary>The title bar button under the mouse (F or X), or empty.</summary>
+        private Rectangle airportsRect;
+
+        /// <summary>The title bar button under the mouse (F, airports or X), or empty.</summary>
         private Rectangle hover;
 
         /// <summary>Always shown: the row has to say which aircraft it is.</summary>
@@ -463,8 +466,18 @@ namespace VCH
             {
                 if (e.Button == MouseButtons.Left)
                 {
-                    BeginInvoke(new Action(() => VchMenus.ShowGroundListFieldsMenu(
-                        columns.Select(c => c.Header).Where(h => h != FixedColumn),
+                    BeginInvoke(new Action(() => VchMenus.ShowGroundListColumnsMenu(
+                        columns.Select(c => c.Header).Where(h => h != FixedColumn))));
+                }
+
+                return;
+            }
+
+            if (airportsRect.Contains(e.Location))
+            {
+                if (e.Button == MouseButtons.Left)
+                {
+                    BeginInvoke(new Action(() => VchMenus.ShowGroundListAirportsMenu(
                         () => AirportSelectWindow.ShowWindow(new Point(Right + 8, Top)))));
                 }
 
@@ -535,7 +548,9 @@ namespace VCH
                 return;
             }
 
-            Rectangle h = fieldsRect.Contains(e.Location) ? fieldsRect : closeRect.Contains(e.Location) ? closeRect : Rectangle.Empty;
+            Rectangle h = fieldsRect.Contains(e.Location) ? fieldsRect
+                : airportsRect.Contains(e.Location) ? airportsRect
+                : closeRect.Contains(e.Location) ? closeRect : Rectangle.Empty;
             if (h != hover)
             {
                 hover = h;
@@ -623,14 +638,15 @@ namespace VCH
 
             int button = TitleBarH - 2;
 
-            // Wide enough for the title between the F and X buttons, even with few columns.
-            int width = Math.Max(x[shownColumns.Length] + Pad + BorderW, 2 * BorderW + 2 * button + (int)Math.Ceiling(titleTextW) + 2 * Pad);
+            // Wide enough for the centred title clear of the F/airport and X buttons, even with few columns.
+            int width = Math.Max(x[shownColumns.Length] + Pad + BorderW, 2 * BorderW + 4 * button + (int)Math.Ceiling(titleTextW) + 2 * Pad);
             int bodyRows = Math.Max(1, rows.Count);
             int bodyTop = BorderW + TitleBarH + BorderW;
             int height = bodyTop + rowH + bodyRows * rowH + Pad + BorderW;
 
             titleRect = new Rectangle(BorderW, BorderW, width - 2 * BorderW, TitleBarH);
             fieldsRect = new Rectangle(titleRect.Left, titleRect.Top + 1, button, button);
+            airportsRect = new Rectangle(fieldsRect.Right, titleRect.Top + 1, button, button);
             closeRect = new Rectangle(titleRect.Right - button, titleRect.Top + 1, button, button);
             hotspots.Clear();
 
@@ -664,6 +680,11 @@ namespace VCH
                             g.FillRectangle(hoverBrush, fieldsRect);
                         }
 
+                        if (hover == airportsRect)
+                        {
+                            g.FillRectangle(hoverBrush, airportsRect);
+                        }
+
                         if (hover == closeRect)
                         {
                             g.FillRectangle(hoverBrush, closeRect);
@@ -676,6 +697,18 @@ namespace VCH
                     {
                         g.DrawString("F", titleFont, iconBrush, fieldsRect, centre);
                         g.DrawString(title, titleFont, titleBrush, titleRect, centre);
+                    }
+
+                    // Airport button: the chart aerodrome symbol, a ring with a runway through it.
+                    using (Pen ring = new Pen(buttonIcon, 1.5f))
+                    using (Pen runway = new Pen(buttonIcon, 2f))
+                    {
+                        SmoothingMode oldMode = g.SmoothingMode;
+                        g.SmoothingMode = SmoothingMode.AntiAlias;
+                        Rectangle a = Rectangle.Inflate(airportsRect, -6, -6);
+                        g.DrawEllipse(ring, a);
+                        g.DrawLine(runway, a.Left - 2, a.Bottom + 2, a.Right + 2, a.Top - 2);
+                        g.SmoothingMode = oldMode;
                     }
 
                     using (Pen icon = new Pen(buttonIcon, 2f))

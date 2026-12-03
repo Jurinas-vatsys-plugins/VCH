@@ -284,7 +284,7 @@ namespace VCH
             Show(menu);
         }
 
-        /// <summary>Ground list title bar: background, settings and close (airports are in the F menu).</summary>
+        /// <summary>Ground list title bar: background, settings and close.</summary>
         public static void ShowGroundListMenu(Action close)
         {
             ContextMenuStrip menu = NewMenu("VCH ground list");
@@ -316,14 +316,10 @@ namespace VCH
             Show(menu);
         }
 
-        /// <summary>
-        /// The "F" button of the ground list: AUTO or manual airports, and the columns
-        /// to show. Stays open while ticking, so several columns can be changed at once.
-        /// </summary>
-        public static void ShowGroundListFieldsMenu(IEnumerable<string> headers, Action openAirportWindow)
+        /// <summary>The airport button of the ground list (right of F): AUTO or manual airports.</summary>
+        public static void ShowGroundListAirportsMenu(Action openAirportWindow)
         {
             ContextMenuStrip menu = NewMenu("Airports");
-            bool closeOnClick = false;
 
             ToolStripMenuItem auto = new ToolStripMenuItem("AUTO") { Checked = VchSettings.GroundListAirportsAuto };
             ToolStripMenuItem manual = new ToolStripMenuItem("Manual...") { Checked = !VchSettings.GroundListAirportsAuto };
@@ -336,7 +332,6 @@ namespace VCH
             manual.Click += (s, e) =>
             {
                 VchSettings.GroundListAirportsAuto = false;
-                closeOnClick = true;
 
                 // After the menu is gone, so the window comes up in front of it.
                 if (menu.IsHandleCreated)
@@ -351,13 +346,16 @@ namespace VCH
             menu.Items.Add(auto);
             menu.Items.Add(manual);
 
-            menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add(new ToolStripLabel("Columns")
-            {
-                ForeColor = Colours.GetColour(Colours.Identities.NonInteractiveText),
-                Font = MMI.eurofont_winsml,
-            });
-            menu.Items.Add(new ToolStripSeparator());
+            Show(menu);
+        }
+
+        /// <summary>
+        /// The "F" (fields) button of the ground list: tick the columns to show.
+        /// Stays open while ticking, so several columns can be changed at once.
+        /// </summary>
+        public static void ShowGroundListColumnsMenu(IEnumerable<string> headers)
+        {
+            ContextMenuStrip menu = NewMenu("Columns");
             foreach (string header in headers)
             {
                 string h = header;
@@ -372,7 +370,7 @@ namespace VCH
 
             menu.Closing += (s, e) =>
             {
-                if (e.CloseReason == ToolStripDropDownCloseReason.ItemClicked && !closeOnClick)
+                if (e.CloseReason == ToolStripDropDownCloseReason.ItemClicked)
                 {
                     e.Cancel = true;
                 }
