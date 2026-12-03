@@ -313,44 +313,39 @@ namespace VCH
             ToolStripMenuItem hide = new ToolStripMenuItem("Close list");
             hide.Click += (s, e) => close();
             menu.Items.Add(hide);
-
             Show(menu);
         }
 
-        /// <summary>The airport button of the ground list: which airports it shows.</summary>
-        public static void ShowGroundListAirportsMenu()
+        /// <summary>The airport button of the ground list (right of F): AUTO or manual airports.</summary>
+        public static void ShowGroundListAirportsMenu(Action openAirportWindow)
         {
             ContextMenuStrip menu = NewMenu("Airports");
 
-            menu.Items.Add(new ToolStripLabel("Airports (blank = all), Enter:")
+            ToolStripMenuItem auto = new ToolStripMenuItem("AUTO") { Checked = VchSettings.GroundListAirportsAuto };
+            ToolStripMenuItem manual = new ToolStripMenuItem("Manual...") { Checked = !VchSettings.GroundListAirportsAuto };
+            auto.Click += (s, e) =>
             {
-                ForeColor = Colours.GetColour(Colours.Identities.NonInteractiveText),
-                Font = MMI.eurofont_winsml,
-            });
-            ToolStripTextBox box = NewTextBox(40, string.Join(" ", VchSettings.GroundListAirports), "e.g. ZBAA ZBAD");
-            box.Width = 160;
-            box.KeyDown += (s, e) =>
+                VchSettings.GroundListAirportsAuto = true;
+                auto.Checked = true;
+                manual.Checked = false;
+            };
+            manual.Click += (s, e) =>
             {
-                if (e.KeyCode == Keys.Enter)
+                VchSettings.GroundListAirportsAuto = false;
+
+                // After the menu is gone, so the window comes up in front of it.
+                if (menu.IsHandleCreated)
                 {
-                    e.SuppressKeyPress = true;
-                    VchSettings.GroundListAirports = box.Text.Split(new[] { ' ', ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
-                    menu.Close();
+                    menu.BeginInvoke(openAirportWindow);
                 }
-                else if (e.KeyCode == Keys.Escape)
+                else
                 {
-                    e.SuppressKeyPress = true;
-                    menu.Close();
+                    openAirportWindow();
                 }
             };
-            menu.Items.Add(box);
-            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(auto);
+            menu.Items.Add(manual);
 
-            ToolStripMenuItem all = new ToolStripMenuItem("Show all airports") { Checked = VchSettings.GroundListAirports.Length == 0 };
-            all.Click += (s, e) => VchSettings.GroundListAirports = new string[0];
-            menu.Items.Add(all);
-
-            menu.Opened += (s, e) => box.Focus();
             Show(menu);
         }
 
@@ -381,8 +376,6 @@ namespace VCH
                 }
             };
 
-            // See-through, so the list behind it shows the change while ticking.
-            menu.Opacity = 0.6;
             Show(menu);
         }
 
