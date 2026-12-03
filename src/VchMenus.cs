@@ -284,34 +284,10 @@ namespace VCH
             Show(menu);
         }
 
-        /// <summary>Ground list title bar: airport filter, background and close.</summary>
+        /// <summary>Ground list title bar: background, settings and close.</summary>
         public static void ShowGroundListMenu(Action close)
         {
             ContextMenuStrip menu = NewMenu("VCH ground list");
-
-            menu.Items.Add(new ToolStripLabel("Airports (blank = all), Enter:")
-            {
-                ForeColor = Colours.GetColour(Colours.Identities.NonInteractiveText),
-                Font = MMI.eurofont_winsml,
-            });
-            ToolStripTextBox box = NewTextBox(40, string.Join(" ", VchSettings.GroundListAirports), "e.g. ZBAA ZBAD");
-            box.Width = 160;
-            box.KeyDown += (s, e) =>
-            {
-                if (e.KeyCode == Keys.Enter)
-                {
-                    e.SuppressKeyPress = true;
-                    VchSettings.GroundListAirports = box.Text.Split(new[] { ' ', ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
-                    menu.Close();
-                }
-                else if (e.KeyCode == Keys.Escape)
-                {
-                    e.SuppressKeyPress = true;
-                    menu.Close();
-                }
-            };
-            menu.Items.Add(box);
-            menu.Items.Add(new ToolStripSeparator());
 
             ToolStripMenuItem background = new ToolStripMenuItem("Background");
             foreach (int pct in new[] { 0, 25, 50, 75, 100 })
@@ -337,6 +313,42 @@ namespace VCH
             ToolStripMenuItem hide = new ToolStripMenuItem("Close list");
             hide.Click += (s, e) => close();
             menu.Items.Add(hide);
+
+            Show(menu);
+        }
+
+        /// <summary>The airport button of the ground list: which airports it shows.</summary>
+        public static void ShowGroundListAirportsMenu()
+        {
+            ContextMenuStrip menu = NewMenu("Airports");
+
+            menu.Items.Add(new ToolStripLabel("Airports (blank = all), Enter:")
+            {
+                ForeColor = Colours.GetColour(Colours.Identities.NonInteractiveText),
+                Font = MMI.eurofont_winsml,
+            });
+            ToolStripTextBox box = NewTextBox(40, string.Join(" ", VchSettings.GroundListAirports), "e.g. ZBAA ZBAD");
+            box.Width = 160;
+            box.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    e.SuppressKeyPress = true;
+                    VchSettings.GroundListAirports = box.Text.Split(new[] { ' ', ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
+                    menu.Close();
+                }
+                else if (e.KeyCode == Keys.Escape)
+                {
+                    e.SuppressKeyPress = true;
+                    menu.Close();
+                }
+            };
+            menu.Items.Add(box);
+            menu.Items.Add(new ToolStripSeparator());
+
+            ToolStripMenuItem all = new ToolStripMenuItem("Show all airports") { Checked = VchSettings.GroundListAirports.Length == 0 };
+            all.Click += (s, e) => VchSettings.GroundListAirports = new string[0];
+            menu.Items.Add(all);
 
             menu.Opened += (s, e) => box.Focus();
             Show(menu);
