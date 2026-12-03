@@ -316,13 +316,17 @@ namespace VCH
             Show(menu);
         }
 
-        /// <summary>The airport button of the ground list (right of F): AUTO or manual airports.</summary>
-        public static void ShowGroundListAirportsMenu(Action openAirportWindow)
+        /// <summary>
+        /// The "F" button of the ground list: AUTO or manual airports (picked with the
+        /// airport button next to it), and the columns to show. Stays open while
+        /// ticking, so several things can be changed at once.
+        /// </summary>
+        public static void ShowGroundListColumnsMenu(IEnumerable<string> headers)
         {
             ContextMenuStrip menu = NewMenu("Airports");
 
             ToolStripMenuItem auto = new ToolStripMenuItem("AUTO") { Checked = VchSettings.GroundListAirportsAuto };
-            ToolStripMenuItem manual = new ToolStripMenuItem("Manual...") { Checked = !VchSettings.GroundListAirportsAuto };
+            ToolStripMenuItem manual = new ToolStripMenuItem("Manual") { Checked = !VchSettings.GroundListAirportsAuto };
             auto.Click += (s, e) =>
             {
                 VchSettings.GroundListAirportsAuto = true;
@@ -332,30 +336,19 @@ namespace VCH
             manual.Click += (s, e) =>
             {
                 VchSettings.GroundListAirportsAuto = false;
-
-                // After the menu is gone, so the window comes up in front of it.
-                if (menu.IsHandleCreated)
-                {
-                    menu.BeginInvoke(openAirportWindow);
-                }
-                else
-                {
-                    openAirportWindow();
-                }
+                auto.Checked = false;
+                manual.Checked = true;
             };
             menu.Items.Add(auto);
             menu.Items.Add(manual);
 
-            Show(menu);
-        }
-
-        /// <summary>
-        /// The "F" (fields) button of the ground list: tick the columns to show.
-        /// Stays open while ticking, so several columns can be changed at once.
-        /// </summary>
-        public static void ShowGroundListColumnsMenu(IEnumerable<string> headers)
-        {
-            ContextMenuStrip menu = NewMenu("Columns");
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(new ToolStripLabel("Columns")
+            {
+                ForeColor = Colours.GetColour(Colours.Identities.NonInteractiveText),
+                Font = MMI.eurofont_winsml,
+            });
+            menu.Items.Add(new ToolStripSeparator());
             foreach (string header in headers)
             {
                 string h = header;
